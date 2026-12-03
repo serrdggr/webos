@@ -262,8 +262,8 @@ var firebaseConfig = {
 };
 
 // Wpisz tu e-mail konta administratora (może usuwać cudze przejazdy).
-// Uwaga: reguły Firestore muszą to też dopuszczać, samo sprawdzenie w kliencie nic nie zabezpiecza.
-var OWNER_EMAIL = '';
+// Ten sam adres musi być w regułach Firestore.
+var OWNER_EMAIL = 'last.fortification.dev@gmail.com';
 
 firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
@@ -332,7 +332,11 @@ var MONTHS=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Si
 function monthLabel(){var d=todayISO();return MONTHS[+d.slice(5,7)-1]+' '+d.slice(0,4)}
 function inPeriod(r,per){return per!=='month'||String(r.date||'').slice(0,7)===todayISO().slice(0,7)}
 function ridesOf(p,t){
-  return (p.rides||[]).filter(function(r){return r&&r.track===t&&typeof r.ms==='number'&&isFinite(r.ms)});
+  return (p.rides||[]).filter(function(r){
+    return r && r.track===t
+      && Number.isInteger(r.ms) && r.ms>=MIN_MS && r.ms<=MAX_MS
+      && typeof r.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date<=todayISO();
+  });
 }
 function playerById(id){return st.players.filter(function(p){return p.id===id})[0]||null}
 function nameOf(id){
@@ -418,7 +422,10 @@ function renderStrip(){
   var s=$('strip');
   if(!st.loaded){s.hidden=true;return}
   var drivers=0,rides=0;
-  st.players.forEach(function(p){var n=(p.rides||[]).length;if(n){drivers++;rides+=n}});
+  st.players.forEach(function(p){
+    var n=TRACKS.reduce(function(a,t){return a+ridesOf(p,t.id).length},0);
+    if(n){drivers++;rides+=n}
+  });
   s.hidden=false;
   s.textContent='Tory: '+TRACKS.length+' · Kierowcy: '+drivers+' · Przejazdy: '+rides;
 }
@@ -840,7 +847,7 @@ function updateRides(pid,mutate){
       var rides=snap.exists&&Array.isArray(snap.data().rides)?snap.data().rides.slice():[];
       rides=mutate(rides);
       var data={rides:rides};
-      if(pid===st.uid){data.name=st.myName||'Kierowca';data.avatar=st.avatar||''}
+      if(pid===st.uid){data.name=(st.myName||'Kierowca').slice(0,100);data.avatar=(st.avatar||'').slice(0,1000)}
       tx.set(ref,data,{merge:true});
     });
   });
@@ -913,6 +920,7 @@ function route(){
 
 $('loginBtn').addEventListener('click', function(){
   var provider = new firebase.auth.GoogleAuthProvider();
+  setNote('');
   auth.signInWithPopup(provider).catch(function(error){
     setNote('Błąd logowania: ' + error.message, true);
   });
@@ -934,6 +942,7 @@ auth.onAuthStateChanged(function(user){
     st.avatar = '';
     st.isOwner = false;
   }
+  st.note=''; st.noteErr=false;
   render();
 });
 
