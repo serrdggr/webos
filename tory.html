@@ -169,6 +169,7 @@ footer{padding:20px 0 36px;color:var(--muted);font-size:.9rem}
       <p>Lista torów gokartowych. Kliknij tor, żeby zobaczyć adres, ranking i swoje czasy.</p>
       <div class="strip" id="strip" hidden></div>
     </header>
+    <div class="chips" id="cityFilter" role="group" aria-label="Filtr miasta"></div>
     <div class="grid" id="cards"></div>
   </section>
 
@@ -263,7 +264,7 @@ var firebaseConfig = {
 
 // Wpisz tu e-mail konta administratora (może usuwać cudze przejazdy).
 // Ten sam adres musi być w regułach Firestore.
-var OWNER_EMAIL = 'last.fortification.dev@gmail.com';
+var OWNER_EMAIL = 'twoj@gmail.com';
 
 firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
@@ -271,6 +272,7 @@ var db = firebase.firestore();
 
 var TRACKS=[{
   id:'tor-1',
+  area:'Szczecin',
   name:'Tor Gokartowy / Kartingowy',
   street:'al. Wojska Polskiego 237A',
   city:'71-256 Szczecin',
@@ -280,6 +282,7 @@ var TRACKS=[{
   karts:['2os','J','RX','13K','9K']
 },{
   id:'tor-2',
+  area:'Szczecin',
   name:'Silver Hotel & Gokart Center',
   street:'Rondo Hermana Hakena',
   city:'70-001 Szczecin',
@@ -287,6 +290,80 @@ var TRACKS=[{
   len:'Ponad 0,5 km, tor całoroczny',
   q:'Silver Hotel & Gokart Center, Szczecin',
   src:{label:'KOGIS',url:'https://www.kogis.pl/atrakcje/gokart-center-szczecin-caloroczny-tor-kartingowy/'}
+},{
+  id:'warszawa-f1',
+  area:'Warszawa',
+  name:'F1 Karting',
+  street:'ul. Jagiellońska 82',
+  city:'03-301 Warszawa',
+  phone:'22 290 33 88',
+  q:'F1 Karting, ul. Jagiellońska 82, 03-301 Warszawa',
+  src:{label:'Targeo',url:'https://mapa.targeo.pl/f1-kartimg-jagielonska-82-03-301-warszawa~10439528/tor-kartingowy/adres'}
+},{
+  id:'warszawa-narodowy',
+  area:'Warszawa',
+  name:'Kartingowy Narodowy',
+  street:'al. Ks. J. Poniatowskiego 1',
+  city:'03-901 Warszawa',
+  phone:'22 290 56 33 w. 1',
+  len:'Tor sezonowy (wiosna i lato)',
+  q:'Kartingowy Narodowy, al. Ks. J. Poniatowskiego 1, 03-901 Warszawa',
+  src:{label:'visiton.pl',url:'https://visiton.pl/en/miejsca-atrakcje-zabytki/parki-rozrywki/ad/6076-kartingowy-narodowy.html'}
+},{
+  id:'krakow-wrt',
+  area:'Kraków',
+  name:'WRT Karting',
+  street:'ul. Makuszyńskiego 30',
+  city:'Kraków',
+  phone:'509 437 061',
+  q:'WRT Karting, ul. Makuszyńskiego 30, Kraków',
+  src:{label:'In Your Pocket',url:'https://www.inyourpocket.com/krakow/WRT-Karting_112468v'}
+},{
+  id:'wroclaw-pitlane',
+  area:'Wrocław',
+  name:'Pitlane (Wroclavia)',
+  street:'ul. Sucha 1, poziom -2',
+  city:'50-086 Wrocław',
+  phone:'789 000 388',
+  q:'Pitlane (Wroclavia), ul. Sucha 1, poziom -2, 50-086 Wrocław',
+  src:{label:'Westfield',url:'https://www.westfield.com/pl/poland/wroclavia/rozrywka/pitlane-go-kart-track/78205'}
+},{
+  id:'poznan-e1',
+  area:'Poznań',
+  name:'E1Gokart Poznań',
+  street:'ul. Cisowa 6',
+  city:'Skórzewo',
+  phone:'607 111 125',
+  q:'E1Gokart Poznań, ul. Cisowa 6, Skórzewo',
+  src:{label:'visitpoznan.pl',url:'https://visitpoznan.pl/en/e1-gokart-poznan-skorzewo-en'}
+},{
+  id:'gdansk-e1',
+  area:'Gdańsk',
+  name:'E1Gokart Gdańsk',
+  street:'ul. Rakietowa 11',
+  city:'80-298 Gdańsk',
+  phone:'608 111 708',
+  hours:'Pon.–pt. 14:00–22:00, sob. 9:00–22:00, niedz. 9:00–21:00',
+  q:'E1Gokart Gdańsk, ul. Rakietowa 11, 80-298 Gdańsk',
+  src:{label:'e1gokart.pl',url:'https://gdansk.e1gokart.pl/en/kontakt/'}
+},{
+  id:'lodz-arena',
+  area:'Łódź',
+  name:'Gokart Arena Łódź',
+  street:'ul. Smugowa 19',
+  city:'91-433 Łódź',
+  phone:'515 515 715',
+  q:'Gokart Arena Łódź, ul. Smugowa 19, 91-433 Łódź',
+  src:{label:'Kart-Center',url:'https://kart-center.com/en/circuit/gokart-arena-d'}
+},{
+  id:'sosnowiec-autodrom',
+  area:'Katowice i okolice',
+  name:'Autodrom',
+  street:'ul. Stawowa 4',
+  city:'41-200 Sosnowiec',
+  phone:'507 810 058',
+  q:'Autodrom, ul. Stawowa 4, 41-200 Sosnowiec',
+  src:{label:'Wanderlog',url:'https://wanderlog.com/place/details/605154/autodrom-tor-kartingowy'}
 }];
 var TOP=20, MIN_MS=15000, MAX_MS=600000, MAX_RIDES=1500;
 
@@ -295,7 +372,7 @@ var st={
   db:db,user:null,ready:true,loaded:false,slow:false,fail:false,
   uid:null,myName:'',avatar:'',isOwner:false,
   players:[],names:{},track:'',sel:null,del:null,busy:false,
-  note:'',noteErr:false,period:'all',kart:'',cmpA:null,cmpB:null
+  note:'',noteErr:false,period:'all',city:'',kart:'',cmpA:null,cmpB:null
 };
 
 function el(tag,text,cls){var e=document.createElement(tag);if(text!=null&&text!=='')e.textContent=text;if(cls)e.className=cls;return e}
@@ -429,10 +506,22 @@ function renderStrip(){
   s.hidden=false;
   s.textContent='Tory: '+TRACKS.length+' · Kierowcy: '+drivers+' · Przejazdy: '+rides;
 }
+function renderCities(){
+  var box=$('cityFilter');clear(box);
+  var seen={},list=[''];
+  TRACKS.forEach(function(t){if(!seen[t.area]){seen[t.area]=1;list.push(t.area)}});
+  list.forEach(function(c){
+    var b=el('button',c||'Wszystkie miasta','fchip');
+    b.type='button';b.setAttribute('aria-pressed',String(c===st.city));
+    b.onclick=function(){st.city=c;renderHome()};
+    box.appendChild(b);
+  });
+}
 function renderHome(){
   renderStrip();
+  renderCities();
   var g=$('cards');clear(g);
-  TRACKS.forEach(function(t,i){
+  TRACKS.filter(function(t){return !st.city||t.area===st.city}).forEach(function(t,i){
     var a=el('a',null,'card');a.href='#'+t.id;
     a.appendChild(el('span',String(i+1),'no'));
     a.appendChild(el('h2',t.name));
