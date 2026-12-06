@@ -1,0 +1,486 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Magazynek</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: jedna kolumna robocza. Na górze podsumowanie, potem tabela stanów, pod nią rejestr ruchów PZ/WZ i formularz nowego produktu. */
+:root {
+  --bg: #f3f6f6;
+  --surface: #ffffff;
+  --fg: #14201f;
+  --muted: #5b6b69;
+  --line: #d9e2e1;
+  --accent: #0b6e6e;
+  --accent-fg: #ffffff;
+  --accent-soft: #dff1ef;
+  --good: #1d7a45;
+  --good-soft: #def3e5;
+  --warn: #9a5b00;
+  --warn-soft: #fbeccb;
+  --bad: #b3261e;
+  --bad-soft: #fbe1de;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1717;
+    --surface: #152322;
+    --fg: #e6f0ef;
+    --muted: #93a8a5;
+    --line: #263938;
+    --accent: #4fc3bd;
+    --accent-fg: #062524;
+    --accent-soft: #17403f;
+    --good: #6fd196;
+    --good-soft: #17382a;
+    --warn: #f0b95a;
+    --warn-soft: #3f2f10;
+    --bad: #ff8f86;
+    --bad-soft: #451b18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1717;
+  --surface: #152322;
+  --fg: #e6f0ef;
+  --muted: #93a8a5;
+  --line: #263938;
+  --accent: #4fc3bd;
+  --accent-fg: #062524;
+  --accent-soft: #17403f;
+  --good: #6fd196;
+  --good-soft: #17382a;
+  --warn: #f0b95a;
+  --warn-soft: #3f2f10;
+  --bad: #ff8f86;
+  --bad-soft: #451b18;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 17px; font-weight: 700; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
+.head p { margin: 4px 0 0; color: var(--muted); }
+.stamp { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.banner span { flex: 1 1 240px; min-width: 0; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat .value { font-family: var(--font-display); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+.stat.alert .value { color: var(--bad); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar > * { min-width: 0; }
+.toolbar input[type="search"] { flex: 1 1 220px; }
+
+input, select, button { font: inherit; color: inherit; }
+input, select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 10px;
+  min-height: 36px;
+  min-width: 0;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  font-weight: 500;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.primary:hover { filter: brightness(1.08); }
+button.danger { color: var(--bad); }
+button.small { min-height: 30px; padding: 4px 10px; font-size: 13px; }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; min-width: 760px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.sku, td.loc { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+td.name { font-weight: 500; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--good-soft); color: var(--good); }
+.pill.low { background: var(--warn-soft); color: var(--warn); }
+.pill.out { background: var(--bad-soft); color: var(--bad); }
+.empty { padding: 20px 12px; color: var(--muted); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+form { display: flex; flex-direction: column; gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; min-width: 0; }
+label input, label select { color: var(--fg); font-size: 14px; }
+.msg { min-height: 20px; font-size: 13px; color: var(--bad); }
+.msg.good { color: var(--good); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { flex-direction: row; padding: 8px 14px; cursor: pointer; color: var(--fg); font-size: 14px; background: var(--bg); }
+.seg input:checked + label { background: var(--accent); color: var(--accent-fg); }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }
+.log li { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.log li:last-child { border-bottom: 0; }
+.doc { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 12px; padding: 1px 6px; border-radius: 3px; }
+.doc.pz { background: var(--good-soft); color: var(--good); }
+.doc.wz { background: var(--warn-soft); color: var(--warn); }
+.log .what { min-width: 0; overflow-wrap: anywhere; }
+.log .qty { font-variant-numeric: tabular-nums; font-weight: 600; }
+.log .when { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 24px; }
+  .panel { padding: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, .pill { transition: filter 0.15s, border-color 0.15s; }
+}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Magazynek</h1>
+      <p>Stany magazynowe, przyjęcia PZ i wydania WZ w jednym miejscu.</p>
+    </div>
+    <div class="stamp" id="clock"></div>
+  </header>
+
+  <div class="banner" id="sampleBanner" hidden>
+    <span>Widzisz dane przykładowe. Możesz je edytować albo zacząć od pustego magazynu.</span>
+    <button class="small" id="clearSample" type="button">Wyczyść dane przykładowe</button>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Podsumowanie"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Stany magazynowe</h2>
+      <button class="primary" id="toggleAdd" type="button" aria-expanded="false" aria-controls="addPanel">Dodaj produkt</button>
+    </div>
+
+    <form id="addPanel" hidden>
+      <div class="fields">
+        <label for="aSku">Indeks (SKU)<input id="aSku" required maxlength="20" placeholder="np. MAG-1010"></label>
+        <label for="aName">Nazwa<input id="aName" required maxlength="60" placeholder="np. Paleta EUR"></label>
+        <label for="aCat">Kategoria<input id="aCat" required maxlength="30" list="catList" placeholder="np. Opakowania"></label>
+        <label for="aLoc">Lokalizacja<input id="aLoc" required maxlength="10" placeholder="np. A-04"></label>
+        <label for="aQty">Stan początkowy<input id="aQty" type="number" min="0" step="1" value="0" required></label>
+        <label for="aMin">Stan minimalny<input id="aMin" type="number" min="0" step="1" value="0" required></label>
+        <label for="aPrice">Cena zakupu (zł)<input id="aPrice" type="number" min="0" step="0.01" value="0" required></label>
+      </div>
+      <datalist id="catList"></datalist>
+      <div class="toolbar">
+        <button class="primary" type="submit">Zapisz produkt</button>
+        <button type="button" id="cancelAdd">Anuluj</button>
+      </div>
+      <div class="msg" id="addMsg" role="status"></div>
+    </form>
+
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Szukaj po nazwie, indeksie lub lokalizacji" aria-label="Szukaj produktu">
+      <select id="fCat" aria-label="Kategoria"></select>
+      <select id="fStatus" aria-label="Status zapasu">
+        <option value="">Każdy status</option>
+        <option value="ok">Stan w normie</option>
+        <option value="low">Niski stan</option>
+        <option value="out">Brak</option>
+      </select>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Indeks</th><th>Produkt</th><th>Kategoria</th><th>Lokalizacja</th>
+            <th class="num">Stan</th><th class="num">Min.</th><th class="num">Cena</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Nowy dokument</h2>
+      <form id="moveForm">
+        <div class="seg" role="radiogroup" aria-label="Rodzaj dokumentu">
+          <input type="radio" name="kind" id="kPZ" value="PZ" checked><label for="kPZ">PZ przyjęcie</label>
+          <input type="radio" name="kind" id="kWZ" value="WZ"><label for="kWZ">WZ wydanie</label>
+        </div>
+        <div class="fields">
+          <label for="mProd">Produkt<select id="mProd"></select></label>
+          <label for="mQty">Ilość<input id="mQty" type="number" min="1" step="1" value="1" required></label>
+        </div>
+        <div class="toolbar"><button class="primary" type="submit">Zaksięguj dokument</button></div>
+        <div class="msg" id="moveMsg" role="status"></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Ostatnie ruchy</h2>
+        <button class="small" id="clearLog" type="button">Wyczyść rejestr</button>
+      </div>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = "magazynek-v1";
+  var SAMPLE = [
+    { sku: "MAG-1001", name: "Paleta EUR 1200x800", cat: "Opakowania", loc: "A-01", qty: 84, min: 40, price: 38 },
+    { sku: "MAG-1002", name: "Taśma pakowa 48 mm", cat: "Opakowania", loc: "A-02", qty: 312, min: 100, price: 4.2 },
+    { sku: "MAG-1003", name: "Folia stretch 500 mm", cat: "Opakowania", loc: "A-03", qty: 18, min: 25, price: 21.5 },
+    { sku: "MAG-1004", name: "Karton 400x300x200", cat: "Opakowania", loc: "B-01", qty: 640, min: 200, price: 2.1 },
+    { sku: "MAG-1005", name: "Etykiety termiczne 100x150", cat: "Etykiety", loc: "B-04", qty: 0, min: 20, price: 36 },
+    { sku: "MAG-1006", name: "Rękawice robocze, rozm. 9", cat: "BHP", loc: "C-02", qty: 96, min: 40, price: 6.8 },
+    { sku: "MAG-1007", name: "Kamizelka odblaskowa", cat: "BHP", loc: "C-03", qty: 12, min: 15, price: 14.9 },
+    { sku: "MAG-1008", name: "Wózek paletowy ręczny", cat: "Sprzęt", loc: "D-01", qty: 4, min: 2, price: 1290 },
+    { sku: "MAG-1009", name: "Akumulator 24 V do wózka", cat: "Sprzęt", loc: "D-02", qty: 2, min: 2, price: 940 }
+  ];
+
+  var state = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && Array.isArray(s.products) && Array.isArray(s.log)) return s;
+      }
+    } catch (e) {}
+    return { products: SAMPLE.map(function (p) { return Object.assign({}, p); }), log: [], seq: { PZ: 0, WZ: 0 }, sample: true };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var money = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" });
+  var int = new Intl.NumberFormat("pl-PL");
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function status(p) { return p.qty <= 0 ? "out" : p.qty <= p.min ? "low" : "ok"; }
+  var STATUS_LABEL = { ok: "W normie", low: "Niski stan", out: "Brak" };
+
+  function fmtDate(ts) {
+    return new Date(ts).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function renderStats() {
+    var units = 0, value = 0, low = 0;
+    state.products.forEach(function (p) {
+      units += p.qty;
+      value += p.qty * p.price;
+      if (status(p) !== "ok") low++;
+    });
+    var tiles = [
+      ["Pozycje", int.format(state.products.length), ""],
+      ["Sztuk na stanie", int.format(units), ""],
+      ["Wartość zapasu", money.format(value), ""],
+      ["Do uzupełnienia", int.format(low), low > 0 ? "alert" : ""]
+    ];
+    $("stats").innerHTML = tiles.map(function (t) {
+      return '<div class="stat ' + t[2] + '"><div class="label">' + t[0] + '</div><div class="value">' + t[1] + "</div></div>";
+    }).join("");
+  }
+
+  function renderFilters() {
+    var cats = Array.from(new Set(state.products.map(function (p) { return p.cat; }))).sort(function (a, b) { return a.localeCompare(b, "pl"); });
+    var cur = $("fCat").value;
+    $("fCat").innerHTML = '<option value="">Wszystkie kategorie</option>' + cats.map(function (c) {
+      return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+    }).join("");
+    $("fCat").value = cats.indexOf(cur) >= 0 ? cur : "";
+    $("catList").innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
+  }
+
+  function renderRows() {
+    var q = $("q").value.trim().toLowerCase();
+    var fc = $("fCat").value, fs = $("fStatus").value;
+    var list = state.products.filter(function (p) {
+      if (fc && p.cat !== fc) return false;
+      if (fs && status(p) !== fs) return false;
+      if (q && (p.name + " " + p.sku + " " + p.loc).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (!list.length) {
+      $("rows").innerHTML = '<tr><td colspan="9" class="empty">' +
+        (state.products.length ? "Żaden produkt nie pasuje do filtrów." : "Magazyn jest pusty. Użyj przycisku Dodaj produkt, żeby wpisać pierwszą pozycję.") +
+        "</td></tr>";
+      return;
+    }
+    $("rows").innerHTML = list.map(function (p) {
+      var st = status(p);
+      return "<tr>" +
+        '<td class="sku">' + esc(p.sku) + "</td>" +
+        '<td class="name">' + esc(p.name) + "</td>" +
+        "<td>" + esc(p.cat) + "</td>" +
+        '<td class="loc">' + esc(p.loc) + "</td>" +
+        '<td class="num"><strong>' + int.format(p.qty) + "</strong></td>" +
+        '<td class="num">' + int.format(p.min) + "</td>" +
+        '<td class="num">' + money.format(p.price) + "</td>" +
+        '<td><span class="pill ' + st + '">' + STATUS_LABEL[st] + "</span></td>" +
+        '<td><button class="small danger" type="button" data-del="' + esc(p.sku) + '">Usuń</button></td>' +
+        "</tr>";
+    }).join("");
+  }
+
+  function renderProductSelect() {
+    var cur = $("mProd").value;
+    $("mProd").innerHTML = state.products.length ? state.products.map(function (p) {
+      return '<option value="' + esc(p.sku) + '">' + esc(p.sku) + " · " + esc(p.name) + " (stan " + int.format(p.qty) + ")</option>";
+    }).join("") : '<option value="">Brak produktów</option>';
+    if (cur && state.products.some(function (p) { return p.sku === cur; })) $("mProd").value = cur;
+  }
+
+  function renderLog() {
+    if (!state.log.length) {
+      $("log").innerHTML = '<li class="empty" style="display:block;padding:12px 0">Brak ruchów. Zaksięguj pierwszy dokument PZ albo WZ, a pojawi się tutaj.</li>';
+      return;
+    }
+    $("log").innerHTML = state.log.map(function (l) {
+      var sign = l.kind === "PZ" ? "+" : "−";
+      return '<li><span class="doc ' + l.kind.toLowerCase() + '">' + esc(l.doc) + "</span>" +
+        '<span class="what">' + esc(l.name) + "</span>" +
+        '<span class="qty">' + sign + int.format(l.qty) + "</span>" +
+        '<span class="when">' + fmtDate(l.ts) + "</span></li>";
+    }).join("");
+  }
+
+  function renderAll() {
+    $("sampleBanner").hidden = !state.sample;
+    renderStats(); renderFilters(); renderRows(); renderProductSelect(); renderLog();
+  }
+
+  // Dodawanie produktu
+  function setAdd(open) {
+    $("addPanel").hidden = !open;
+    $("toggleAdd").setAttribute("aria-expanded", String(open));
+    if (open) $("aSku").focus();
+  }
+  $("toggleAdd").addEventListener("click", function () { setAdd($("addPanel").hidden); });
+  $("cancelAdd").addEventListener("click", function () { setAdd(false); $("addMsg").textContent = ""; });
+  $("addPanel").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var sku = $("aSku").value.trim().toUpperCase();
+    var msg = $("addMsg");
+    msg.className = "msg";
+    if (state.products.some(function (p) { return p.sku === sku; })) {
+      msg.textContent = "Indeks " + sku + " już istnieje. Wpisz inny indeks.";
+      return;
+    }
+    state.products.push({
+      sku: sku,
+      name: $("aName").value.trim(),
+      cat: $("aCat").value.trim(),
+      loc: $("aLoc").value.trim().toUpperCase(),
+      qty: Math.max(0, parseInt($("aQty").value, 10) || 0),
+      min: Math.max(0, parseInt($("aMin").value, 10) || 0),
+      price: Math.max(0, parseFloat($("aPrice").value) || 0)
+    });
+    save();
+    $("addPanel").reset();
+    msg.className = "msg good";
+    msg.textContent = "Dodano produkt " + sku + ".";
+    renderAll();
+  });
+
+  // Dokumenty PZ / WZ
+  $("moveForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var msg = $("moveMsg");
+    msg.className = "msg";
+    var sku = $("mProd").value;
+    var p = state.products.find(function (x) { return x.sku === sku; });
+    var qty = parseInt($("mQty").value, 10);
+    var kind = document.querySelector('input[name="kind"]:checked').value;
+    if (!p) { msg.textContent = "Najpierw dodaj produkt do magazynu."; return; }
+    if (!(qty > 0)) { msg.textContent = "Wpisz ilość większą od zera."; return; }
+    if (kind === "WZ" && qty > p.qty) {
+      msg.textContent = "Na stanie jest tylko " + int.format(p.qty) + " szt. Zmniejsz ilość wydania.";
+      return;
+    }
+    p.qty += kind === "PZ" ? qty : -qty;
+    if (!state.seq) state.seq = { PZ: 0, WZ: 0 };
+    state.seq[kind] = (state.seq[kind] || 0) + 1;
+    var doc = kind + "/" + new Date().getFullYear() + "/" + String(state.seq[kind]).padStart(4, "0");
+    state.log.unshift({ doc: doc, kind: kind, name: p.name, sku: p.sku, qty: qty, ts: Date.now() });
+    if (state.log.length > 100) state.log.length = 100;
+    save();
+    msg.className = "msg good";
+    msg.textContent = "Zaksięgowano " + doc + ". Nowy stan: " + int.format(p.qty) + " szt.";
+    $("mQty").value = 1;
+    renderAll();
+  });
+
+  // Usuwanie produktu w dwóch krokach (bez okna confirm)
+  var pending = null, pendingTimer = null;
+  $("rows").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-del]");
+    if (!btn) return;
+    var sku = btn.getAttribute("data-del");
+    if (pending === sku) {
+      state.products = state.products.filter(function (p) { return p.sku !== sku; });
+      pending = null;
+      save(); renderAll();
+      return;
+    }
+    pending = sku;
+    clearTimeout(pendingTimer);
+    btn.textContent = "Na pewno?";
+    pendingTimer = setTimeout(function () { pending = null; renderRows(); }, 3000);
+  });
+
+  $("clearLog").addEventListener("click", function () { state.log = []; save(); renderLog(); });
+  $("clearSample").addEventListener("click", function () {
+    state.products = []; state.log = []; state.seq = { PZ: 0, WZ: 0 }; state.sample = false;
+    save(); renderAll();
+  });
+  ["q", "fCat", "fStatus"].forEach(function (id) { $(id).addEventListener("input", renderRows); });
+
+  function tick() {
+    $("clock").textContent = new Date().toLocaleString("pl-PL", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  }
+  tick(); setInterval(tick, 30000);
+
+  renderAll();
+})();
+</script>
+
+</body></html>
