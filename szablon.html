@@ -5,62 +5,22 @@
     <title>Strona z tekstem</title>
 </head>
 <body>
-
-    <!-- STRONA GŁÓWNA (szablon) -->
-    <div id="szablon" class="strona">
-        <p><span style="color: red; font-size: 40px;">Polska</span>Wikipedia</p>
-        <a href="#gry" data-strona="gry">Sekcja GRY</a>
-    </div>
-
-    <!-- GRY -->
-    <div id="gry" class="strona" style="display:none;">
-        <p><span style="color: red; font-size: 40px;">Polska</span>Wikipedia  |  GRY</p>
-        <a href="#szablon" data-strona="szablon">powrót</a>
-        <a href="#roblox" data-strona="roblox">Roblox PCD</a>
-    </div>
-
-    <!-- ROBLOX -->
-    <div id="roblox" class="strona" style="display:none;">
-        <p><span style="color: red; font-size: 40px;">Polska</span>Wikipedia  |  ROBLOX</p>
-        <a href="#gry" data-strona="gry">Wróć do GRY</a>
-        <h2>Lokalizacje w grze</h2>
-        <h3>Standarowe</h3>
-        <p>Darłowo - Spawn</p>
-        <p>Sławno  - Spawn</p>
-        <p>Malechowo - 3 główne miasto</p>
-        <p>Mapa:</p>
-        <img src="Mapa1.png" alt="Mapa lokalizacji w PCD" width="600">
-    </div>
-
-    <script>
-        function pokaz(id) {
-            var strony = document.querySelectorAll('.strona');
-            var znaleziono = false;
-            strony.forEach(function (s) {
-                var pasuje = (s.id === id);
-                s.style.display = pasuje ? '' : 'none';
-                if (pasuje) znaleziono = true;
-            });
-            if (!znaleziono) {
-                document.getElementById('szablon').style.display = '';
-            }
-        }
-
-        document.querySelectorAll('a[data-strona]').forEach(function (a) {
-            a.addEventListener('click', function (e) {
-                e.preventDefault();
-                var id = a.getAttribute('data-strona');
-                history.pushState(null, '', '#' + id);
-                pokaz(id);
-            });
-        });
-
-        window.addEventListener('hashchange', function () {
-            pokaz(location.hash.slice(1) || 'szablon');
-        });
-
-        pokaz(location.hash.slice(1) || 'szablon');
-    </script>
-
+    <p><span style="color: red; font-size: 40px;">Polska</span>Wikipedia</p>
+    <a href="https://serrdggr.github.io/webos/gry.htmll">Wróć do GRY</a>
+    <h2>Lokalizacje w grze</h2>
+    <h3>Standarowe</h3>
+    <p>Darłowo - Spawn</p>
+    <p>Sławno  - Spawn</p>
+    <p>Malechowo - 3 główne miasto</p>
+    <p>Mapa:</p>
+    <img src="Mapa1.png" alt="Mapa lokalizacji w PCD" width="600">
+    <h3>Wydarzenia</h3>
+    <h3>Winter Event - Advent Calendar 2026</h3>
+    <p>-</p>
+    <p>-</p>
+    <p>-</p>
+    <p>-</p>
+    <p>-</p>
+    <p>-</p>
 </body>
 </html>
